@@ -1,0 +1,14 @@
+services:
+  im-agent-gateway:
+    build: .
+    container_name: im-agent-gateway
+    ports:
+      - "8090:8090"
+    environment:
+      IMGW_CONFIG_DIR: /app/config
+      IMGW_FEISHU_SIGNING_SECRET: ${IMGW_FEISHU_SIGNING_SECRET:-dev-feishu-secret}
+      IMGW_WECOM_TOKEN: ${IMGW_WECOM_TOKEN:-dev-wecom-token}
+      IMGW_UPSTREAM_AGENT_URL: ${IMGW_UPSTREAM_AGENT_URL:-}
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
