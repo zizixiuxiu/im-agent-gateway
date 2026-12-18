@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IM Agent Gateway — Feishu × WeCom Live Simulator</title>
+  <style>
+    :root { --bg:#f7f8fa; --surface:#fff; --border:#e2e6ec; --text:#111827; --muted:#6b7280; --accent:#0f4c81; --ok:#047857; --danger:#b91c1c; --mono:ui-monospace,Menlo,Consolas,monospace; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+    header { background:var(--surface); border-bottom:1px solid var(--border); padding:14px 24px; display:flex; justify-content:space-between; align-items:center; }
+    header h1 { margin:0; font-size:16px; }
+    main { max-width:1280px; margin:0 auto; padding:20px 24px; display:grid; grid-template-columns:300px 1fr; gap:20px; }
+    .panel { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:16px; }
+    .panel h2 { margin:0 0 10px; font-size:12px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); }
+    select, input { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; margin-bottom:10px; font-size:14px; }
+    .btn { padding:8px 14px; background:var(--accent); color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:600; }
+    .btn.secondary { background:#f3f4f6; color:var(--text); border:1px solid var(--border); }
+    .samples { display:flex; flex-direction:column; gap:6px; }
+    .chat-row { display:flex; gap:8px; margin-bottom:12px; }
+    .chat-row input { margin:0; flex:1; }
+    pre { background:#111827; color:#f9fafb; padding:12px; border-radius:6px; overflow-x:auto; font-family:var(--mono); font-size:12px; }
+    .card { border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:12px; background:#fff; white-space:pre-wrap; }
+    .badge { display:inline-block; font-family:var(--mono); font-size:12px; padding:2px 8px; border-radius:4px; background:#eef5fc; color:var(--accent); margin-right:6px; }
+    .badge.ok { background:#ecfdf5; color:var(--ok); }
+    .badge.err { background:#fef2f2; color:var(--danger); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>IM Agent Gateway — Feishu × WeCom Simulator</h1>
+    <a href="/docs" target="_blank" style="font-family:var(--mono);font-size:12px;">OpenAPI /docs</a>
+  </header>
+  <main>
+    <aside class="panel">
+      <h2>Channel &amp; Sender</h2>
+      <select id="channel"><option value="wecom">WeCom (企业微信)</option><option value="feishu">Feishu (飞书 Card)</option></select>
+      <select id="sender">
+        <option value="u_exec">u_exec (全开关: Catalog+KB+Ops+Finance)</option>
+        <option value="u_ops">u_ops (车间主管: 无 Finance)</option>
+        <option value="u_sales">u_sales (仅色卡+手册: 无 SQL Agent)</option>
+      </select>
+      <h2>Quick Scenarios</h2>
+      <div class="samples">
+        <button class="btn secondary" onclick="sendText('云雾灰')">Tier 0 · 色卡 1ms 直通「云雾灰」</button>
+        <button class="btn secondary" onclick="sendText('欧松板升级差价多少？')">Tier 1 · 手册 RAG「欧松板差价」</button>
+        <button class="btn secondary" onclick="sendText('现在车间卡在哪个工序？')">Tier 2 · 车间问数（测 Ops 开关）</button>
+        <button class="btn secondary" onclick="sendText('2026年哪个月回款最高？')">Tier 2 · 财务问数（测 Finance 拦截）</button>
+        <button class="btn secondary" onclick="replayLast()">Webhook 重试风暴测试（重复 MsgId）</button>
+      </div>
+    </aside>
+    <section class="panel">
+      <div class="chat-row">
+        <input id="q" placeholder="输入企微/飞书消息，按 Enter 模拟发送..." />
+        <button class="btn" onclick="sendText()">Send</button>
+      </div>
+      <div id="meta" style="margin-bottom:10px;"></div>
+      <h2>Mobile-Formatted Reply</h2>
+      <div id="reply" class="card">等待模拟消息...</div>
+      <h2>Platform Wire Payload (Feishu Card / WeCom JSON)</h2>
+      <pre id="wire">{}</pre>
+    </section>
+  </main>
+  <script>
+    let lastMsgId = null;
+    let lastText = null;
+    async function sendText(overrideText, replayId = null) {
+      const text = overrideText || document.getElementById('q').value.trim();
+      if (!text) return;
+      document.getElementById('q').value = text;
+      lastText = text;
+      const body = {
+        channel: document.getElementById('channel').value,
+        sender_id: document.getElementById('sender').value,
+        thread_id: 'sim_thread_main',
+        text,
+      };
+      if (replayId) body.message_id = replayId;
+      const res = await fetch('/v1/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      lastMsgId = data.message_id;
+      const r = data.reply;
+      const cls = r.blocked ? 'err' : (r.route_tier === 'FAST_CATALOG' ? 'ok' : '');
+      document.getElementById('meta').innerHTML =
+        `<span class="badge ${cls}">${r.route_tier}</span>` +
+        `<span class="badge">${r.latency_ms} ms</span>` +
+        `<span class="badge">msg_id=${data.message_id}</span>` +
+        `<span class="badge">thread_turns=${data.thread_history.length}</span>`;
+      document.getElementById('reply').textContent = `${r.title}\n\n${r.body}`;
+      document.getElementById('wire').textContent = JSON.stringify(data.platform_payload, null, 2);
+    }
+    function replayLast() {
+      if (!lastMsgId || !lastText) return alert('请先发送至少一条消息！');
+      sendText(lastText, lastMsgId);
+    }
+    document.getElementById('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendText(); });
+  </script>
+</body>
+</html>

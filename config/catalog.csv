@@ -1,0 +1,6 @@
+code,name,aliases,category,unit_price_cny,eco_grade,lead_days,image_url,notes
+SW-01,云雾灰,CloudMist Gray|云雾灰哑光|CW01,肤感门板色卡,320,ENF,14,https://cdn.example.invalid/swatches/sw01-cloudmist.jpg,抗指纹准分子涂层；建议搭配深灰铝框拉手
+SW-02,暖橡木,Warm Oak|北美暖橡|WO02,实木木纹色卡,285,ENF,12,https://cdn.example.invalid/swatches/sw02-warmoak.jpg,同步对花木纹饰面；含水率控制 8%-12%
+SW-03,霜白漆,Frost Matte|霜白烤漆|FM03,哑光烤漆色卡,430,ENF,20,https://cdn.example.invalid/swatches/sw03-frostmatte.jpg,6底3面水性烤漆工艺；漆房固化72小时
+SW-04,岩墨黑,Slate Ink|岩墨黑肤感|SI04,极简门板色卡,340,ENF,15,https://cdn.example.invalid/swatches/sw04-slateink.jpg,深色抗刮涂装；适合开放格与岛台背板
+BD-18,欧松定向板18mm,欧松板|OSB18|定向结构板,基础柜体板材,295,ENF,10,https://cdn.example.invalid/swatches/bd18-osb.jpg,防潮握钉力强；支持厨房与卫浴干区柜体

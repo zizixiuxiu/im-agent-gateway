@@ -1,0 +1,30 @@
+version: "1.0"
+default_switches:
+  allow_catalog: true
+  allow_kb: true
+  allow_sql_agent: false
+  allow_ops: false
+  allow_finance: false
+
+user_overrides:
+  u_exec:
+    display_name: "Executive Director (Demo)"
+    allow_catalog: true
+    allow_kb: true
+    allow_sql_agent: true
+    allow_ops: true
+    allow_finance: true
+  u_ops:
+    display_name: "Workshop Ops Lead (Demo)"
+    allow_catalog: true
+    allow_kb: true
+    allow_sql_agent: true
+    allow_ops: true
+    allow_finance: false
+  u_sales:
+    display_name: "Channel Sales Rep (Demo)"
+    allow_catalog: true
+    allow_kb: true
+    allow_sql_agent: false
+    allow_ops: false
+    allow_finance: false
